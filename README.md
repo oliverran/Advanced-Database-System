@@ -12,7 +12,7 @@ From the repository root, with Python 3.10 or later and its `sqlite3` module:
 python3 examples/sqlite_bank/tutorial.py --interactive
 ```
 
-Choose a lesson, enter a one-line query, and use `hint` or `answer` when needed. Use `back` to change lessons and `quit` to finish. On Windows, use `py -3` instead of `python3` if needed.
+Choose a lesson, enter a one-line query or type `sql` to paste a multiline statement, and use `hint` or `answer` when needed. End multiline SQL with a semicolon; `.cancel` discards unfinished input. Use `back` to change lessons and `quit` to finish. On Windows, use `py -3` instead of `python3` if needed.
 
 Prefer to read a complete worked example?
 

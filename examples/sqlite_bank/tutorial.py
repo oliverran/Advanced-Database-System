@@ -222,9 +222,29 @@ def show_answer(connection: sqlite3.Connection, lesson: Lesson) -> None:
     print(f"\nWhy: {lesson.explanation}\n")
 
 
+def read_multiline_query() -> str | None:
+    """Collect one statement without executing partial input or relaxing query limits."""
+    print("Paste SQL on multiple lines; end with a semicolon. .cancel discards it.")
+    lines = []
+    size = 0
+    while True:
+        line = input("sql...> ")
+        if line.strip().lower() == ".cancel":
+            print("Query discarded. Back at the lesson prompt.")
+            return None
+        # Include line separators and count bytes, just like run_query.
+        size += len(line.encode("utf-8")) + (1 if lines else 0)
+        if size > MAX_SQL_LENGTH:
+            raise ValueError(f"Query is too long (limit: {MAX_SQL_LENGTH} UTF-8 bytes).")
+        lines.append(line)
+        sql = "\n".join(lines)
+        if sqlite3.complete_statement(sql):
+            return sql
+
+
 def interactive(connection: sqlite3.Connection) -> None:
     print("Synthetic bank SQL lab. Offline, read-only, in memory. No real accounts.")
-    print("Choose a lesson, try a one-line SQL query, then ask for its answer.")
+    print("Choose a lesson, try SQL (one line, or use sql for multiple lines), then ask for its answer.")
     while True:
         print("\n" + "\n".join(f"{i}. {lesson.key}: {lesson.title}"
                                 for i, lesson in enumerate(LESSONS, 1)))
@@ -237,7 +257,7 @@ def interactive(connection: sqlite3.Connection) -> None:
         if lesson is None:
             print("Choose one of the listed lessons.")
             continue
-        print(f"\n{lesson.task}\nCommands: hint, answer, back, quit; or enter a one-line SELECT.")
+        print(f"\n{lesson.task}\nCommands: hint, answer, sql, back, quit; or enter a one-line SELECT.")
         while True:
             query = input(f"{lesson.key}> ").strip()
             command = query.lower()
@@ -251,6 +271,10 @@ def interactive(connection: sqlite3.Connection) -> None:
                 show_answer(connection, lesson)
             else:
                 try:
+                    if command == "sql":
+                        query = read_multiline_query()
+                        if query is None:
+                            continue
                     result = run_query(connection, query)
                     print(format_result(result))
                     if result == lesson.expected:

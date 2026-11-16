@@ -183,6 +183,59 @@ class InterfaceTests(unittest.TestCase):
         self.assertIn("Matches the example", output)
         self.assertEqual(output.count("[counts]"), 2)
 
+    def test_multiline_worked_answer_matches_and_can_repeat(self):
+        lines = tutorial.BY_KEY["ownership"].sql.splitlines()
+        status, output = self.call(["--interactive"], [
+            "ownership", "sql", *lines, "sql", *lines, "quit",
+        ])
+        self.assertEqual(status, 0)
+        self.assertEqual(output.count("Matches the example"), 2)
+
+    def test_multiline_semicolons_in_strings_and_comments_do_not_submit(self):
+        status, output = self.call(["--interactive"], [
+            "1", "sql", "SELECT 'first;", "second' AS text -- ;", ";", "quit",
+        ])
+        self.assertEqual(status, 0)
+        self.assertIn("second", output)
+        self.assertNotIn("Query rejected", output)
+
+    def test_multiline_cancel_discards_partial_query_and_recovers(self):
+        status, output = self.call(["--interactive"], [
+            "1", "sql", "DELETE FROM account", ".cancel", "back",
+            "ownership", "sql", *tutorial.BY_KEY["ownership"].sql.splitlines(), "quit",
+        ])
+        self.assertEqual(status, 0)
+        self.assertIn("Query discarded", output)
+        self.assertIn("Matches the example", output)
+
+    def test_multiline_byte_limit_discards_input_and_recovers(self):
+        for lines in (["SELECT '" + "界" * 4000], ["-- " + "x" * 6000, "-- " + "x" * 4000]):
+            with self.subTest(lines=len(lines)):
+                status, output = self.call(["--interactive"], [
+                    "1", "sql", *lines, "SELECT 42", "quit",
+                ])
+                self.assertEqual(status, 0)
+                self.assertIn("10000", output)
+                self.assertIn("42", output)
+
+    def test_multiline_retains_statement_and_read_only_checks(self):
+        for query in ("SELECT 1; SELECT 2;", "DELETE FROM account;", "SELEC 1;"):
+            with self.subTest(query=query):
+                status, output = self.call(["--interactive"], [
+                    "1", "sql", query, "SELECT COUNT(*) FROM account", "quit",
+                ])
+                self.assertEqual(status, 0)
+                self.assertIn("Query rejected:", output)
+                self.assertIn("5", output)
+
+    def test_multiline_eof_and_interrupt_do_not_execute_partial_sql(self):
+        for error in (EOFError(), KeyboardInterrupt()):
+            with self.subTest(error=type(error).__name__):
+                status, output = self.call(["--interactive"], ["1", "sql", "SELECT", error])
+                self.assertEqual(status, 0)
+                self.assertIn("database is discarded", output)
+                self.assertNotIn("Query rejected:", output)
+
     def test_interactive_eof_and_interrupt_exit_cleanly(self):
         for error in (EOFError(), KeyboardInterrupt()):
             with self.subTest(error=type(error).__name__):

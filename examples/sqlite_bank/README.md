@@ -26,10 +26,21 @@ total_pence
 Inside a lesson:
 
 - Enter a **single-line** `SELECT` or `WITH ... SELECT` statement to explore the data.
+- Type `sql` to paste or write a **multiline** statement, ending with a semicolon. A semicolon inside a quoted string or comment does not finish the statement. `.cancel` on its own line discards pending SQL and returns to the lesson prompt; other lesson commands are not interpreted inside multiline input. EOF or Ctrl+C closes the session without running unfinished SQL.
 - `hint` explains the next step without displaying the complete solution.
 - `answer` shows the worked SQL, its verified result, and an explanation.
 - `back` returns to the lesson menu. `quit`, EOF, or Ctrl+C closes the session.
 - Mistakes are reported without ending the session. You can repeat any lesson.
+
+For example, paste the worked queries without flattening their line breaks:
+
+```text
+ownership> sql
+sql...> SELECT SUM(balance_pence) AS total_pence
+sql...> FROM account;
+```
+
+Multiline input still executes exactly one statement through the same read-only runner. Multiple statements, writes, and oversized input are rejected, returning to the lesson prompt. After a rejection, start `sql` again to retry. Keep pasted input to one statement at a time.
 
 A matching answer is checked by its columns, values, and row order. This is feedback for the fixture, not a general SQL grader: equivalent queries can use different column names or ordering, and a fixture-only shortcut can still match.
 
@@ -165,4 +176,4 @@ python3 -m unittest discover -s examples/sqlite_bank -p 'test_*.py' -v
 python3 examples/sqlite_bank/tutorial.py --all
 ```
 
-The 22 tests check exact lesson results, the two wrong aggregation totals, constraints, query rejection and recovery, finite/infinite recursive queries, CTE aggregation, result and input limits, repeat navigation, EOF/Ctrl+C, and execution from another working directory without database-file creation. CI covers Python 3.10, 3.12, and 3.14. It does not run Oracle, access a database server, or validate the archived SQL.
+The 28 tests check exact lesson results, the two wrong aggregation totals, constraints, query rejection and recovery, finite/infinite recursive queries, CTE aggregation, result and input limits, repeat navigation, multiline answers, quoted/comment semicolons, cancellation, UTF-8 input limits, EOF/Ctrl+C, and execution from another working directory without database-file creation. CI covers Python 3.10, 3.12, and 3.14. It does not run Oracle, access a database server, or validate the archived SQL.
